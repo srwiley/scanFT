@@ -163,9 +163,10 @@ func (s *ScannerFT) setCell(xi, yi int) {
 // and from y0f to y1f fractional vertical units within that scanline.
 func (s *ScannerFT) scan(yi int, x0, y0f, x1, y1f fixed.Int26_6) {
 	// Break the 26.6 fixed point X co-ordinates into integral and fractional parts.
-	x0i := int(x0) / 64
+	// Floor negative coordinates so fractional parts remain in [0, 64).
+	x0i := int(x0) >> 6
 	x0f := x0 - fixed.Int26_6(64*x0i)
-	x1i := int(x1) / 64
+	x1i := int(x1) >> 6
 	x1f := x1 - fixed.Int26_6(64*x1i)
 
 	// A perfectly horizontal scan.
@@ -236,7 +237,7 @@ func (s *ScannerFT) scan(yi int, x0, y0f, x1, y1f fixed.Int26_6) {
 // Start starts a new path at the given point.
 func (s *ScannerFT) Start(a fixed.Point26_6) {
 	s.set(a)
-	s.setCell(int(a.X/64), int(a.Y/64))
+	s.setCell(int(a.X)>>6, int(a.Y)>>6)
 	s.a = a
 }
 
@@ -248,9 +249,9 @@ func (s *ScannerFT) Line(b fixed.Point26_6) {
 	dx, dy := x1-x0, y1-y0
 	// Break the 26.6 fixed point Y co-ordinates into integral and fractional
 	// parts.
-	y0i := int(y0) / 64
+	y0i := int(y0) >> 6
 	y0f := y0 - fixed.Int26_6(64*y0i)
-	y1i := int(y1) / 64
+	y1i := int(y1) >> 6
 	y1f := y1 - fixed.Int26_6(64*y1i)
 
 	if y0i == y1i {
@@ -269,7 +270,7 @@ func (s *ScannerFT) Line(b fixed.Point26_6) {
 		} else {
 			edge0, edge1, yiDelta = 64, 0, -1
 		}
-		x0i, yi := int(x0)/64, y0i
+		x0i, yi := int(x0)>>6, y0i
 		x0fTimes2 := (int(x0) - (64 * x0i)) * 2
 		// Do the first pixel.
 		dcover := int(edge1 - y0f)
@@ -317,7 +318,7 @@ func (s *ScannerFT) Line(b fixed.Point26_6) {
 		x, yi := x0, y0i
 		s.scan(yi, x, y0f, x+xDelta, edge1)
 		x, yi = x+xDelta, yi+yiDelta
-		s.setCell(int(x)/64, yi)
+		s.setCell(int(x)>>6, yi)
 		if yi != y1i {
 			// Do all the intermediate scanlines.
 			p = 64 * dx
@@ -336,7 +337,7 @@ func (s *ScannerFT) Line(b fixed.Point26_6) {
 				}
 				s.scan(yi, x, edge0, x+xDelta, edge1)
 				x, yi = x+xDelta, yi+yiDelta
-				s.setCell(int(x)/64, yi)
+				s.setCell(int(x)>>6, yi)
 			}
 		}
 		// Do the last scanline.
