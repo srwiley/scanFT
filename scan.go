@@ -544,7 +544,7 @@ func (r *RGBAColFuncPainter) Paint(ss []Span, done bool, clip image.Rectangle) {
 			for i := i0; i < i1; i += 4 {
 				c := r.colorFunc(cx, s.Y)
 				cx++
-				rcr, rcb, rcg, rca := c.RGBA()
+				rcr, rcg, rcb, rca := c.RGBA()
 
 				r.Image.Pix[i+0] = uint8(rcr * ma / m >> 8)
 				r.Image.Pix[i+1] = uint8(rcg * ma / m >> 8)
