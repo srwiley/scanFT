@@ -188,6 +188,16 @@ func (r *RGBAPainter) Paint(ss []Span, done bool, clip image.Rectangle) {
 		const m = 1<<16 - 1
 		i0 := (s.Y-r.Image.Rect.Min.Y)*r.Image.Stride + (s.X0-r.Image.Rect.Min.X)*4
 		i1 := i0 + (s.X1-s.X0)*4
+		if ma == m && r.ca == m {
+			// Full coverage and an opaque source replace the destination for
+			// both Src and Over. Double the filled prefix up to the clipped end.
+			pix := r.Image.Pix[i0:i1]
+			pix[0], pix[1], pix[2], pix[3] = byte(r.cr>>8), byte(r.cg>>8), byte(r.cb>>8), 0xff
+			for n := 4; n < len(pix); {
+				n += copy(pix[n:], pix[:n])
+			}
+			continue
+		}
 		if r.Op == draw.Over {
 			for i := i0; i < i1; i += 4 {
 				dr := uint32(r.Image.Pix[i+0])
